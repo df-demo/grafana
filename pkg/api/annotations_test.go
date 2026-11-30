@@ -87,11 +87,58 @@ func TestAPI_Annotations(t *testing.T) {
 			permissions:  []accesscontrol.Permission{{Action: accesscontrol.ActionAnnotationsRead, Scope: accesscontrol.ScopeAnnotationsTypeDashboard}},
 		},
 		{
-			desc:         "should be able to fetch annotation tags with correct permission",
+			desc:         "should be able to fetch annotation tags with organization and all folder annotation access",
 			path:         "/api/annotations/tags",
 			method:       http.MethodGet,
 			expectedCode: http.StatusOK,
-			permissions:  []accesscontrol.Permission{{Action: accesscontrol.ActionAnnotationsRead}},
+			permissions: []accesscontrol.Permission{
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: accesscontrol.ScopeAnnotationsTypeOrganization},
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: folder.ScopeFoldersAll},
+			},
+		},
+		{
+			desc:         "should be able to fetch annotation tags with organization and all dashboard annotation access",
+			path:         "/api/annotations/tags",
+			method:       http.MethodGet,
+			expectedCode: http.StatusOK,
+			permissions: []accesscontrol.Permission{
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: accesscontrol.ScopeAnnotationsTypeOrganization},
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: dashboards.ScopeDashboardsAll},
+			},
+		},
+		{
+			desc:         "should not expose dashboard tags to organization-only annotation readers",
+			path:         "/api/annotations/tags?tag=&limit=100",
+			method:       http.MethodGet,
+			expectedCode: http.StatusForbidden,
+			permissions:  []accesscontrol.Permission{{Action: accesscontrol.ActionAnnotationsRead, Scope: accesscontrol.ScopeAnnotationsTypeOrganization}},
+		},
+		{
+			desc:         "should not expose organization tags to folder-only annotation readers",
+			path:         "/api/annotations/tags",
+			method:       http.MethodGet,
+			expectedCode: http.StatusForbidden,
+			permissions:  []accesscontrol.Permission{{Action: accesscontrol.ActionAnnotationsRead, Scope: folder.ScopeFoldersAll}},
+		},
+		{
+			desc:         "should not expose other dashboard tags to folder-scoped annotation readers",
+			path:         "/api/annotations/tags",
+			method:       http.MethodGet,
+			expectedCode: http.StatusForbidden,
+			permissions: []accesscontrol.Permission{
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: accesscontrol.ScopeAnnotationsTypeOrganization},
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: folder.ScopeFoldersProvider.GetResourceScopeUID(folderUID)},
+			},
+		},
+		{
+			desc:         "should not expose other dashboard tags to dashboard-scoped annotation readers",
+			path:         "/api/annotations/tags",
+			method:       http.MethodGet,
+			expectedCode: http.StatusForbidden,
+			permissions: []accesscontrol.Permission{
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: accesscontrol.ScopeAnnotationsTypeOrganization},
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: dashboards.ScopeDashboardsProvider.GetResourceScopeUID(dashUID)},
+			},
 		},
 		{
 			desc:         "should not be able to fetch annotation tags without correct permission",
@@ -391,7 +438,10 @@ func TestAPI_GetAnnotationTags(t *testing.T) {
 				hs.AccessControl = acimpl.ProvideAccessControl(featuremgmt.WithFeatures())
 			})
 
-			permissions := []accesscontrol.Permission{{Action: accesscontrol.ActionAnnotationsRead}}
+			permissions := []accesscontrol.Permission{
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: accesscontrol.ScopeAnnotationsTypeOrganization},
+				{Action: accesscontrol.ActionAnnotationsRead, Scope: folder.ScopeFoldersAll},
+			}
 			req := webtest.RequestWithSignedInUser(
 				server.NewRequest(http.MethodGet, tt.path, nil),
 				authedUserWithPermissions(1, 1, permissions),

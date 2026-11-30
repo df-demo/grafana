@@ -287,7 +287,7 @@ func FixedRoleRegistrations(viewersCanEdit, dsPermissionsEnforced bool) []ac.Rol
 		Role: ac.RoleDTO{
 			Name:        "fixed:annotations:reader",
 			DisplayName: "Reader (organization)",
-			Description: "Read organization annotations and annotation tags",
+			Description: "Read organization annotations",
 			Group:       "Annotations",
 			Permissions: []ac.Permission{
 				// Need to leave the permissions as they are, so that the seeder doesn't replace permissions when they have been removed from the basic role by the user
